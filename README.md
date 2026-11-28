@@ -20,12 +20,15 @@ It also serves as a reference for the `keel-addon.json` contract used by the CLI
 
 ```
 ss-keel-addon-template/
-├── .github/workflows/    # CI and release workflows (commented by default)
-│   ├── ci.yml
-│   └── release.yml
+├── .github/workflows/
+│   ├── ci.yml            # go vet + tests on every PR
+│   └── release.yml       # release-please + Go proxy check on main
+├── myaddon/              # Addon code: rename the package and the MyAddon type
+│   ├── addon.go
+│   └── addon_test.go
 ├── .gitignore
 ├── .release-please-manifest.json
-├── .release-please-config.json
+├── release-please-config.json
 ├── CONTRIBUTING.md       # Contribution guide
 ├── keel-addon.json       # Addon contract for the CLI
 ├── LICENSE
@@ -70,47 +73,10 @@ Edit `keel-addon.json` with your addon's real values (`name`, `repo`, `version`,
 
 ## ⚡️ Keel integration
 
-* Place your addon logic in `internal/addon`.
+* Place your addon logic in `myaddon/` (rename it). `MyAddon` already implements `contracts.Addon`, `contracts.Debuggable` and `contracts.Manifestable`, and shows how to stream events to DevPanel.
 * Define metadata in `keel-addon.json`. This file is the contract the Keel CLI validates to install and integrate the addon.
 
-```json
-{
-  "name": "my-addon",
-  "version": "0.1.0",
-  "description": "Short addon description",
-  "repo": "github.com/your-user/your-repo",
-  "steps": [
-    {
-      "type": "go_get",
-      "package": "github.com/your-user/your-repo"
-    },
-    {
-      "type": "property",
-      "key": "addon.example-key",
-      "example": "${ADDON_EXAMPLE_KEY:}",
-      "description": "Example runtime setting exposed through application.properties."
-    },
-    {
-      "type": "env",
-      "key": "ADDON_EXAMPLE_KEY",
-      "example": "",
-      "description": "Example environment variable consumed by application.properties."
-    },
-    {
-      "type": "create_provider_file",
-      "filename": "cmd/setup_my_addon.go",
-      "guard": "func setupMyAddon(",
-      "content": "package main\\n\\nimport (\\n  \\\"github.com/slice-soft/ss-keel-core/config\\\"\\n  \\\"github.com/slice-soft/ss-keel-core/core\\\"\\n)\\n\\ntype myAddonConfig struct {\\n  ExampleKey string `keel:\\\"addon.example-key\\\"`\\n}\\n\\nfunc setupMyAddon(app *core.App) {\\n  _ = app\\n  _ = config.MustLoadConfig[myAddonConfig]()\\n}\\n"
-    },
-    {
-      "type": "main_code",
-      "anchor": "before_modules",
-      "guard": "setupMyAddon(",
-      "code": "setupMyAddon()"
-    }
-  ]
-}
-```
+See [`keel-addon.json`](./keel-addon.json) for a complete, working example: a `go_get`, a property, an env var, a generated `cmd/setup_my_addon.go` and the line injected into `cmd/main.go`.
 
 * The Keel CLI uses this file to:
   * Resolve the module to download (`repo`).
@@ -160,15 +126,16 @@ keel add github.com/user/repo
 
 ## 🤚 CI/CD and releases
 
-This repository is a template, so workflows are intentionally shipped **commented out** to avoid accidental executions after cloning:
+Both workflows are live and use the shared [ss-pipeline](https://github.com/slice-soft/ss-pipeline) jobs:
 
-* `.github/workflows/ci.yml`
-* `.github/workflows/release.yml`
+* `.github/workflows/ci.yml` runs `go vet` and the tests on every pull request.
+* `.github/workflows/release.yml` runs release-please on `main` and checks that the
+  new version is reachable through the Go module proxy. It derives the module path
+  from the repository name and is skipped in the template itself, so a repository
+  created from it releases without editing the file.
 
-To enable CI/CD in your new addon repository:
-
-1. Uncomment both workflow files.
-2. Push to GitHub to validate that Actions run correctly.
+Use [Conventional Commits](https://www.conventionalcommits.org/) so release-please can
+compute the next version.
 
 ---
 
