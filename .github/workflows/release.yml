@@ -4,18 +4,15 @@ on:
   push:
     branches: [main]
 
-# permissions:
-#   contents: write
-#   pull-requests: write
+permissions:
+  contents: write
+  pull-requests: write
 
 jobs:
-  dummie:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Dummy job"
-
-#   release-go-library:
-#     uses: slice-soft/ss-pipeline/.github/workflows/release-go-library.yml@v0
-#     with:
-#       module: github.com/slice-soft/ss-keel-core
-#     secrets: inherit
+  release-go-library:
+    # The template itself is never released; repositories created from it are.
+    if: github.repository != 'slice-soft/ss-keel-addon-template'
+    uses: slice-soft/ss-pipeline/.github/workflows/release-go-library.yml@v0
+    with:
+      module: github.com/${{ github.repository }}
+    secrets: inherit
