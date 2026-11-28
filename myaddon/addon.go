@@ -80,12 +80,11 @@ func (a *MyAddon) Manifest() contracts.AddonManifest {
 // --- Panel registration ---
 
 // RegisterWithPanel registers this addon with the devpanel PanelRegistry so
-// the panel can consume its event stream. Call this from your provider setup
-// after the addon is fully initialized:
+// the panel can consume its event stream. In cmd/main.go, pass the panel
+// returned by setupDevPanel:
 //
-//	if panel, ok := app.GetAddon("devpanel").(contracts.PanelRegistry); ok {
-//	    myAddon.RegisterWithPanel(panel)
-//	}
+//	panel := setupDevPanel(app)
+//	myAddon.RegisterWithPanel(panel)
 func (a *MyAddon) RegisterWithPanel(r contracts.PanelRegistry) {
 	r.RegisterAddon(a)
 }
